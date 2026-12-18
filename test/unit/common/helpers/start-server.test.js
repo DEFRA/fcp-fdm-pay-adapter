@@ -31,24 +31,6 @@ vi.mock('../../../../src/events/polling.js', () => ({
   stopPolling: vi.fn()
 }))
 
-vi.mock('mongodb', () => ({
-  MongoClient: {
-    connect: vi.fn().mockResolvedValue({
-      db: vi.fn().mockReturnValue({
-        listCollections: vi.fn().mockReturnValue({
-          toArray: vi.fn().mockResolvedValue([])
-        }),
-        collection: vi.fn().mockReturnValue({
-          createIndex: vi.fn().mockResolvedValue(true),
-          drop: vi.fn().mockResolvedValue(true),
-          indexes: vi.fn().mockResolvedValue([])
-        })
-      }),
-      close: vi.fn().mockResolvedValue(true)
-    })
-  }
-}))
-
 describe('startServer', () => {
   const PROCESS_ENV = process.env
   let createServerSpy
