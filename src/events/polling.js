@@ -39,11 +39,18 @@ export async function pollForEvents () {
   sbReceiver.subscribe({
     processMessage: (message) => processEvent(message, sbReceiver),
     processError: async (args) => {
-      logger.error(args.error, 'Service Bus error occurred')
+      logger.error(args.error, `Service Bus error occurred (${args.errorSource}): ${describeError(args.error)}`)
     }
   }, {
     autoCompleteMessages: false
   })
+}
+
+// The SDK groups failed retries in an AggregateError with an empty message, and the
+// ECS log format omits the individual errors, so they are included in the log message.
+function describeError (error) {
+  const errors = error.errors ?? [error]
+  return errors.map((err) => `${err.code ?? err.name}: ${err.message}`).join('; ')
 }
 
 function getConnectionString () {

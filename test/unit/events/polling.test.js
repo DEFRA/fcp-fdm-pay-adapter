@@ -218,23 +218,39 @@ describe('Polling', () => {
       expect(mockProcessEvent).toHaveBeenCalledWith(testMessage, mockReceiver)
     })
 
-    test('should log error when processing error occurs', async () => {
+    describe('when a Service Bus error occurs', () => {
       let processErrorHandler
 
-      mockSubscribe.mockImplementation((handlers) => {
-        processErrorHandler = handlers.processError
+      beforeEach(async () => {
+        mockSubscribe.mockImplementation((handlers) => {
+          processErrorHandler = handlers.processError
+        })
+
+        await pollingModule.pollForEvents()
       })
 
-      await pollingModule.pollForEvents()
+      test('should log the error source, name and message', async () => {
+        const testError = new Error('Test Service Bus error')
 
-      const testError = new Error('Test Service Bus error')
-      const errorArgs = {
-        error: testError
-      }
+        await processErrorHandler({ error: testError, errorSource: 'receive' })
 
-      await processErrorHandler(errorArgs)
+        expect(mockLogError).toHaveBeenCalledWith(
+          testError,
+          'Service Bus error occurred (receive): Error: Test Service Bus error'
+        )
+      })
 
-      expect(mockLogError).toHaveBeenCalledWith(testError, 'Service Bus error occurred')
+      test('should log every underlying error when retries are exhausted', async () => {
+        const timeoutError = Object.assign(new Error('Connection timed out'), { code: 'ETIMEDOUT' })
+        const aggregateError = new AggregateError([timeoutError, new Error('Link detached')])
+
+        await processErrorHandler({ error: aggregateError, errorSource: 'receive' })
+
+        expect(mockLogError).toHaveBeenCalledWith(
+          aggregateError,
+          'Service Bus error occurred (receive): ETIMEDOUT: Connection timed out; Error: Link detached'
+        )
+      })
     })
 
     test('should set autoCompleteMessages to false', async () => {
