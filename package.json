@@ -47,7 +47,7 @@
     "joi": "17.13.9",
     "pino": "10.4.0",
     "pino-pretty": "13.2.0",
-    "ws": "8.23.0"
+    "ws": "8.23.3"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "5.1.2",
